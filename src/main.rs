@@ -26,7 +26,7 @@ pub struct Arguments {
     #[clap(long, env, default_value_t = String::from("camera-reel"))]
     s3_bucket_name: String,
 
-    #[clap(long, env, default_value_t = 500)]
+    #[clap(long, env, default_value_t = 1000)]
     max_images_per_user: u64,
 
     #[clap(long, env, default_value_t = String::from("arn:aws:sns:us-east-1:000000000000:events"))]
@@ -144,5 +144,28 @@ fn read_env() -> Environment {
     match std::env::var("ENV") {
         Ok(env) if env == "prd" => Environment::Prod,
         _ => Environment::Dev,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Arguments;
+    use clap::Parser;
+
+    // One test, because it changes the process environment: separate tests could race on it.
+    #[test]
+    fn max_images_per_user_defaults_to_1000_and_can_be_overridden() {
+        std::env::remove_var("MAX_IMAGES_PER_USER");
+        let args = Arguments::try_parse_from(["camera-reel-service"]).unwrap();
+        assert_eq!(args.max_images_per_user, 1000);
+
+        let args = Arguments::try_parse_from(["camera-reel-service", "--max-images-per-user", "7"])
+            .unwrap();
+        assert_eq!(args.max_images_per_user, 7);
+
+        std::env::set_var("MAX_IMAGES_PER_USER", "9");
+        let args = Arguments::try_parse_from(["camera-reel-service"]);
+        std::env::remove_var("MAX_IMAGES_PER_USER");
+        assert_eq!(args.unwrap().max_images_per_user, 9);
     }
 }
