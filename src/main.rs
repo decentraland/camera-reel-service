@@ -146,3 +146,26 @@ fn read_env() -> Environment {
         _ => Environment::Dev,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Arguments;
+    use clap::Parser;
+
+    // One test, because it changes the process environment: separate tests could race on it.
+    #[test]
+    fn max_images_per_user_defaults_to_1000_and_can_be_overridden() {
+        std::env::remove_var("MAX_IMAGES_PER_USER");
+        let args = Arguments::try_parse_from(["camera-reel-service"]).unwrap();
+        assert_eq!(args.max_images_per_user, 1000);
+
+        let args = Arguments::try_parse_from(["camera-reel-service", "--max-images-per-user", "7"])
+            .unwrap();
+        assert_eq!(args.max_images_per_user, 7);
+
+        std::env::set_var("MAX_IMAGES_PER_USER", "9");
+        let args = Arguments::try_parse_from(["camera-reel-service"]);
+        std::env::remove_var("MAX_IMAGES_PER_USER");
+        assert_eq!(args.unwrap().max_images_per_user, 9);
+    }
+}
