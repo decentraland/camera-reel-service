@@ -26,7 +26,7 @@ pub struct Arguments {
     #[clap(long, env, default_value_t = String::from("camera-reel"))]
     s3_bucket_name: String,
 
-    #[clap(long, env, default_value_t = 500)]
+    #[clap(long, env, default_value_t = 1000)]
     max_images_per_user: u64,
 
     #[clap(long, env, default_value_t = String::from("arn:aws:sns:us-east-1:000000000000:events"))]
